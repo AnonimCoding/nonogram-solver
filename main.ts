@@ -721,8 +721,8 @@ function main(): void {
     // Env overrides for experiments (not used by the harness run).
     const envBudget = Number(process.env.NONO_BUDGET ?? 0);
     const envProbe = Number(process.env.NONO_PROBE_CAP ?? 0);
-    const cap = envBudget > 0 ? envBudget : Math.min(perPuzzleCap, remaining);
     const remaining = GLOBAL_WORK_CAP - usedWork;
+    const cap = envBudget > 0 ? envBudget : Math.min(perPuzzleCap, remaining);
     let grid: Int8Array;
     if (remaining <= 0 && envBudget <= 0) {
       grid = new Int8Array(cells); // best effort: all empty
