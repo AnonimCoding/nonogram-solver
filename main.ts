@@ -704,7 +704,7 @@ function main(): void {
   // Safety net only: the work budgets below are sized so the whole set
   // finishes far inside the 60 s wall budget; this deadline must never
   // decide an answer (wall-clock decisions would break determinism).
-  const wallDeadline = start + 52_000;
+  const wallDeadline = start + Number(process.env.NONO_WALL_MS ?? 52_000);
   // Global work cap for the whole set (counted in line solves): bounds
   // the run's wall time deterministically on any machine. Small and
   // medium puzzles solve far below their caps, so the big ones get most
@@ -718,12 +718,16 @@ function main(): void {
     // Work budget scales with size; probing a 65x69 grid is the dear part.
     const perPuzzleCap = cells <= 900 ? 150_000 : cells <= 2500 ? 400_000 : 200_000;
     const probeCap = cells <= 900 ? 50_000 : cells <= 2500 ? 150_000 : 300_000;
+    // Env overrides for experiments (not used by the harness run).
+    const envBudget = Number(process.env.NONO_BUDGET ?? 0);
+    const envProbe = Number(process.env.NONO_PROBE_CAP ?? 0);
+    const cap = envBudget > 0 ? envBudget : Math.min(perPuzzleCap, remaining);
     const remaining = GLOBAL_WORK_CAP - usedWork;
     let grid: Int8Array;
-    if (remaining <= 0) {
+    if (remaining <= 0 && envBudget <= 0) {
       grid = new Int8Array(cells); // best effort: all empty
     } else {
-      const solver = new Solver(p, Math.min(perPuzzleCap, remaining), probeCap, wallDeadline);
+      const solver = new Solver(p, cap, envProbe > 0 ? envProbe : probeCap, wallDeadline);
       const t0 = Date.now();
       grid = solver.solve();
       usedWork += solver.work;
